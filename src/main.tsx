@@ -109,6 +109,12 @@ const router = createBrowserRouter([
             path: "2022review",
             element: <ArticleNotebook path="2022-review/2022-review.ipynb" />,
           },
+          {
+            path: "2026bomber",
+            element: (
+              <ArticleNotebook path="2026-bombtwill-bomber/2026-bomber-review.ipynb" />
+            ),
+          },
         ],
       },
       {

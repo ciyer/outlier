@@ -92,6 +92,12 @@ function AppNavBar() {
               </DropdownToggle>
               <DropdownMenu>
                 <DropdownItem>
+                  <NavItem
+                    to="/articles/2026bomber"
+                    title="2026 Bomber Review"
+                  />
+                </DropdownItem>
+                <DropdownItem>
                   <NavItem to="/articles/2022review" title="2022 Review" />
                 </DropdownItem>
                 <DropdownItem>
