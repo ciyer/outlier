@@ -25,18 +25,57 @@ type CodeOutputCellProps = {
 };
 function CodeOutputCell({ output }: CodeOutputCellProps) {
   if (output?.data == null) return null;
-  if (output.data["application/vnd.vegalite.v3+json"] != null)
-    return (
-      <VegaOutputCell spec={output.data["application/vnd.vegalite.v3+json"]} />
+  const vegaLiteKey = Object.keys(output.data).find((k) =>
+    /^application\/vnd\.vegalite\.v\d+\+json$/.test(k),
+  );
+  if (vegaLiteKey != null)
+    return <VegaOutputCell spec={output.data[vegaLiteKey] as object} />;
+  if (output.data["text/html"] != null) {
+    const altairSpec = extractAltairHtmlSpec(
+      output.data["text/html"] as string[] | string,
     );
-  if (output.data["application/vnd.vegalite.v4+json"] != null)
-    return (
-      <VegaOutputCell spec={output.data["application/vnd.vegalite.v4+json"]} />
-    );
-  if (output.data["text/html"] != null)
+    if (altairSpec != null) return <VegaOutputCell spec={altairSpec} />;
     return <HtmlOutputCell data={output.data["text/html"] as string[]} />;
+  }
   if (output.data["text/markdown"] != null)
     return <HtmlOutputCell data={output.data["text/markdown"] as string[]} />;
+  return null;
+}
+
+/**
+ * Altair's default "html" renderer emits a <script> that calls vegaEmbed with
+ * the spec inline. Scripts inserted via innerHTML never execute, so pull the
+ * spec out and render it ourselves.
+ */
+function extractAltairHtmlSpec(data: string[] | string): object | null {
+  const html = Array.isArray(data) ? data.join("") : data;
+  if (!html.includes('id="altair-viz-')) return null;
+  const marker = "})(";
+  const start = html.lastIndexOf(marker);
+  if (start < 0) return null;
+  const tail = html.slice(start + marker.length);
+  // The call is `})(<spec>, <embedOpt>);` -- find where the spec object ends
+  // by tracking brace depth, ignoring braces inside JSON strings.
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < tail.length; i++) {
+    const ch = tail[i];
+    if (inString) {
+      if (ch === "\\") i++;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) {
+        try {
+          return JSON.parse(tail.slice(0, i + 1));
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
   return null;
 }
 
